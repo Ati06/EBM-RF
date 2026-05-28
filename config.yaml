@@ -1,0 +1,80 @@
+# ── RET Framework Configuration ──────────────────────────────────────────────
+
+experiment:
+  name: "ret_gaussian_mixture"
+  seed: 42
+  device: "cuda"           # "cuda" or "cpu"
+  output_dir: "outputs/"
+
+# ── Data ─────────────────────────────────────────────────────────────────────
+data:
+  source: "gaussian_mixture"   # "gaussian_mixture" | "checkerboard" | "npz"
+  npz_path: null               # path to .npz file if source="npz"
+  n_samples: 50000             # for toy distributions
+  normalize: false
+  batch_size: 256
+  num_workers: 0
+
+# ── Model Architecture ────────────────────────────────────────────────────────
+model:
+  input_dim: 2                 # dimensionality of x
+
+  energy:
+    hidden_dim: 256
+    n_layers: 4
+    dropout: 0.0
+
+  velocity:
+    hidden_dim: 256
+    n_layers: 6
+    time_dim: 128
+    latent_dim: 0              # set > 0 to enable multi-modal conditioning
+    dropout: 0.0
+
+  encoder:                     # only used if velocity.latent_dim > 0
+    hidden_dim: 128
+    latent_type: "continuous"  # "continuous" or "discrete"
+    n_layers: 3
+    tau: 1.0                   # gumbel-softmax temperature (discrete only)
+
+# ── Training ──────────────────────────────────────────────────────────────────
+training:
+  n_epochs: 100
+
+  # Optimizers
+  lr_flow: 2.0e-4
+  lr_ebm: 1.0e-4
+  lr_encoder: 2.0e-4
+  betas: [0.9, 0.999]
+
+  # Target mining
+  mining_eta: 0.1             # gradient step size η
+  mining_steps: 1             # n_steps of energy gradient descent
+  mining_clamp: null          # clamp x_target to [-c, c] (null = disabled)
+
+  # EBM loss
+  ebm_l2_reg: 0.01            # energy magnitude regularization coefficient
+
+  # ODE integration during training
+  train_euler_steps: 10
+
+  # Logging
+  log_every: 100
+
+# ── Reflow (optional) ─────────────────────────────────────────────────────────
+reflow:
+  enabled: false
+  n_samples: 50000            # number of (x_0, x_1) pairs to generate
+  epochs: 5
+  euler_steps: 100            # high-accuracy steps for pair generation
+
+# ── Inference ─────────────────────────────────────────────────────────────────
+inference:
+  n_samples: 2000
+  euler_steps: 1              # 1–5 post-reflow; more pre-reflow
+
+# ── Inverse Problem (optional) ────────────────────────────────────────────────
+inverse_problem:
+  enabled: false
+  operator: "inpainting"      # "inpainting" | "gaussian_cs" | "matrix"
+  lam: 1.0                    # constraint weight λ
